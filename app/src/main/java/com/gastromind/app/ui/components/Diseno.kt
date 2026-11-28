@@ -195,6 +195,11 @@ fun fotoDePlatillo(nombre: String): Int? = when {
     nombre.startsWith("Ceviche", true) -> R.drawable.plato_ceviche
     nombre.startsWith("Arroz con pollo", true) -> R.drawable.plato_arroz_con_pollo
     nombre.startsWith("Papa a la huanca", true) -> R.drawable.plato_papa_huancaina
+    nombre.startsWith("Ají de gallina", true) -> R.drawable.plato_aji_de_gallina
+    nombre.startsWith("Causa lime", true) -> R.drawable.plato_causa_limena
+    nombre.startsWith("Tallarines verdes", true) -> R.drawable.plato_tallarines_verdes
+    nombre.startsWith("Pollo a la plancha", true) -> R.drawable.plato_pollo_plancha
+    nombre.startsWith("Chaufa", true) -> R.drawable.plato_chaufa_pollo
     else -> null
 }
 
