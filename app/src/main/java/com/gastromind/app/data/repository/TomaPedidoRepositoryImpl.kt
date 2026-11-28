@@ -14,7 +14,7 @@ class TomaPedidoRepositoryImpl(
 ) : TomaPedidoRepository {
 
     override suspend fun mesas(): Resultado<List<Mesa>> = llamar {
-        api.mesas().map { Mesa(it.id, it.numero, it.estado == LIBRE) }.sortedBy { it.numero }
+        api.mesas().map { Mesa(it.id, it.numero, it.estado == LIBRE, it.capacidad ?: 4, it.zona ?: "Salón") }.sortedBy { it.numero }
     }
 
     override suspend fun carta(): Resultado<List<PlatilloCarta>> = llamar {

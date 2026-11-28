@@ -18,7 +18,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.gastromind.app.data.session.Rol
 import com.gastromind.app.data.session.Sesion
-import com.gastromind.app.ui.components.BarraSuperior
+import com.gastromind.app.ui.components.CabeceraRol
 import com.gastromind.app.ui.components.EstadoVacio
 import com.gastromind.app.ui.theme.GastroMindTheme
 
@@ -45,7 +45,7 @@ fun InicioRolRoute(sesion: Sesion, vm: InicioRolViewModel = viewModel(factory = 
 fun InicioRolScreen(sesion: Sesion, onCerrarSesion: () -> Unit) {
     val info = infoDe(sesion.rol)
     Scaffold(
-        topBar = { BarraSuperior(titulo = info.seccion, subtitulo = sesion.nombreCompleto, onCerrarSesion = onCerrarSesion) },
+        topBar = { CabeceraRol(eyebrow = sesion.nombreCompleto, titulo = info.seccion, nombre = sesion.nombreCompleto, onCerrarSesion = onCerrarSesion) },
         containerColor = MaterialTheme.colorScheme.background
     ) { padding ->
         Box(Modifier.fillMaxSize().padding(padding), contentAlignment = Alignment.Center) {

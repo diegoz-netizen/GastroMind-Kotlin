@@ -2,7 +2,8 @@ package com.gastromind.app.data.repository
 
 import java.math.BigDecimal
 
-data class Mesa(val id: Long, val numero: Int, val libre: Boolean)
+/** capacidad y zona (HU-26) dibujan el plano del salón; si Spring no las manda, mesa de 4 en el salón. */
+data class Mesa(val id: Long, val numero: Int, val libre: Boolean, val capacidad: Int = 4, val zona: String = "Salón")
 
 data class LineaCuenta(val producto: String, val cantidad: Int, val precioUnitario: BigDecimal, val subtotal: BigDecimal)
 

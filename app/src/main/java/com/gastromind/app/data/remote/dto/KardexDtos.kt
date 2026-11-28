@@ -8,7 +8,9 @@ data class InsumoDto(
     val id: Long,
     val nombre: String,
     @SerializedName("unidad_medida") val unidadMedida: String,
-    @SerializedName("stock_actual") val stockActual: BigDecimal
+    @SerializedName("stock_actual") val stockActual: BigDecimal,
+    /** Rediseño v2: para contar en la cabecera del almacén los insumos bajo su mínimo. */
+    @SerializedName("stock_minimo") val stockMinimo: BigDecimal? = null
 )
 
 /** HU-15: GET /api/catalogo/insumos/{id}/kardex/ de Django. */

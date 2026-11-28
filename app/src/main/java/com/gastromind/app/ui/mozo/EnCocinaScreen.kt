@@ -1,5 +1,9 @@
 package com.gastromind.app.ui.mozo
 
+import com.gastromind.app.ui.components.AnilloTiempo
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.shape.RoundedCornerShape
 import com.gastromind.app.ui.components.Tono
 import com.gastromind.app.ui.components.ChipEstado
 import com.gastromind.app.ui.components.ProgresoListos
@@ -32,7 +36,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import com.gastromind.app.data.repository.EstadoPlatillo
-import com.gastromind.app.ui.components.BarraSuperior
+import com.gastromind.app.ui.components.CabeceraRol
 import com.gastromind.app.ui.components.EstadoVacio
 import com.gastromind.app.ui.components.EtiquetaEstado
 import com.gastromind.app.ui.components.MensajeError
@@ -60,7 +64,7 @@ fun EnCocinaScreen(
     onCerrarSesion: () -> Unit
 ) {
     Scaffold(
-        topBar = { BarraSuperior(titulo = "Salón", subtitulo = nombre, onCerrarSesion = onCerrarSesion) },
+        topBar = { CabeceraRol(eyebrow = nombre, titulo = "En cocina", nombre = nombre, onCerrarSesion = onCerrarSesion) },
         containerColor = MaterialTheme.colorScheme.background
     ) { padding ->
         EnCocinaContenido(estado, onServir, Modifier.padding(padding))
@@ -100,7 +104,7 @@ fun EnCocinaContenido(estado: PedidosUiState, onServir: (Long, PlatilloComanda) 
 private fun TarjetaMesa(comanda: Comanda, cambiando: Set<Long>, onServir: (Long, PlatilloComanda) -> Unit) {
     Surface(
         color = MaterialTheme.colorScheme.surfaceContainerLowest,
-        shape = MaterialTheme.shapes.medium,
+        shape = RoundedCornerShape(20.dp),
         border = BorderStroke(Dimens.borde, MaterialTheme.colorScheme.outlineVariant)
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(Dimens.sm), modifier = Modifier.padding(Dimens.md)) {
@@ -110,9 +114,9 @@ private fun TarjetaMesa(comanda: Comanda, cambiando: Set<Long>, onServir: (Long,
                 verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier.fillMaxWidth()
             ) {
-                InsigniaMesa(comanda.mesaNumero)
+                AnilloTiempo(comanda.minutos, comanda.urgencia == Urgencia.DEMORADA)
                 Column(Modifier.weight(1f)) {
-                    Text("Mesa ${comanda.mesaNumero}", style = MaterialTheme.typography.titleMedium)
+                    Text("Mesa ${comanda.mesaNumero}", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.ExtraBold)
                     Text(
                         "desde ${comanda.horaIngreso.hora()}",
                         style = MaterialTheme.typography.bodySmall,

@@ -4,7 +4,7 @@ import com.google.gson.annotations.SerializedName
 import java.math.BigDecimal
 
 /** HU-09: GET /api/mesas de Spring (las mesas del restaurante del token). estado: LIBRE u OCUPADA. */
-data class MesaDto(val id: Long, val numero: Int, val estado: String)
+data class MesaDto(val id: Long, val numero: Int, val estado: String, val capacidad: Int? = null, val zona: String? = null)
 
 /** HU-09: la carta, GET /api/catalogo/productos/?estado=ACTIVO de Django. */
 data class ProductoDto(
