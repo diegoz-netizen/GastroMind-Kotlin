@@ -41,3 +41,19 @@ internal val CocinaSobrePreparando = Color(0xFF6B4400)
 internal val CocinaNueva = Color(0xFFE3F4EA)
 internal val CocinaSobreNueva = Color(0xFF0E3327)
 internal val CocinaBordeNueva = Color(0xFF2E7D4F)
+
+// Rediseño v2 (27/11): colores de marca para degradados, la barra flotante y la cocina oscura.
+// Solo los usan los componentes de ui/components y los temas; las pantallas siguen con colorScheme.
+object ColoresMarca {
+    val VerdeMedio = Color(0xFF2A7A5F)
+    val VerdeProfundo = Color(0xFF0F3D2E)
+    val VerdeNoche = Color(0xFF0B2A20)
+    val Ambar = Color(0xFFF2A93B)
+    val SobreAmbar = Color(0xFF0B2A20)
+    val TextoSobreVerde = Color(0xFFA9C9BC)
+    val CocinaFondo = Color(0xFF0F1714)
+    val CocinaPanel = Color(0xFF1A2621)
+    val CocinaTextoSuave = Color(0xFF9FB5AB)
+    val Vidrio = Color(0x17FFFFFF)
+    val BordeVidrio = Color(0x29FFFFFF)
+}

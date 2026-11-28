@@ -1,5 +1,28 @@
 package com.gastromind.app.ui.cocina
 
+import com.gastromind.app.ui.theme.ColoresMarca
+import com.gastromind.app.ui.components.Tono
+import com.gastromind.app.ui.components.TarjetaV2
+import com.gastromind.app.ui.components.ChipEstado
+import com.gastromind.app.ui.components.CabeceraRol
+import com.gastromind.app.ui.components.AnilloTiempo
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.draw.clip
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridItemSpan
 import com.gastromind.app.ui.components.ProgresoListos
 import com.gastromind.app.ui.components.InsigniaMesa
@@ -39,7 +62,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.gastromind.app.data.repository.EstadoPlatillo
 import com.gastromind.app.data.session.Sesion
-import com.gastromind.app.ui.components.BarraSuperior
 import com.gastromind.app.ui.components.EstadoVacio
 import com.gastromind.app.ui.components.MensajeError
 import com.gastromind.app.ui.components.PantallaCarga
@@ -92,47 +114,70 @@ fun ComandaScreen(
     onCerrarSesion: () -> Unit,
     onAnular: (Long, Int, PlatilloComanda) -> Unit = { _, _, _ -> }
 ) {
+    var filtro by rememberSaveable { mutableStateOf(FiltroCocina.TODAS) }
+    val visibles = estado.comandas.filter { filtro.incluye(it) }
     Scaffold(
         topBar = {
-            BarraSuperior(
-                titulo = "Cocina",
-                subtitulo = "$nombre · ${conteo(estado.comandas.size, "comanda")} · ${conteo(estado.totalPlatillos, "platillo")}",
-                onCerrarSesion = onCerrarSesion,
-                acciones = {
-                    estado.ahora?.let {
-                        Text(it.hora(), style = MaterialTheme.typography.titleMedium.copy(fontFamily = FuenteCifras), color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(end = Dimens.sm))
+            Column(Modifier.background(ColoresMarca.CocinaFondo)) {
+                CabeceraRol(
+                    eyebrow = nombre,
+                    titulo = "Comandas",
+                    nombre = nombre,
+                    onCerrarSesion = onCerrarSesion,
+                    oscura = true,
+                    acciones = {
+                        estado.ahora?.let {
+                            Text(it.hora(), fontFamily = FuenteCifras, fontSize = 20.sp, fontWeight = FontWeight.SemiBold, color = ColoresMarca.Ambar)
+                        }
+                    }
+                )
+                // Filtros con su cantidad: la cocina ve primero lo demorado
+                Row(
+                    Modifier.horizontalScroll(rememberScrollState()).padding(start = Dimens.lg, end = Dimens.lg, bottom = Dimens.md),
+                    horizontalArrangement = Arrangement.spacedBy(Dimens.sm)
+                ) {
+                    FiltroCocina.entries.forEach { f ->
+                        val activo = f == filtro
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            modifier = Modifier.clip(RoundedCornerShape(12.dp))
+                                .background(if (activo) ColoresMarca.Ambar else ColoresMarca.CocinaPanel)
+                                .clickable { filtro = f }.padding(horizontal = 12.dp, vertical = 8.dp)
+                        ) {
+                            Text(f.texto, fontSize = 12.sp, fontWeight = FontWeight.Bold, color = if (activo) ColoresMarca.SobreAmbar else ColoresMarca.CocinaTextoSuave)
+                            Text(
+                                "${estado.comandas.count { f.incluye(it) }}", fontFamily = FuenteCifras, fontWeight = FontWeight.SemiBold,
+                                fontSize = 13.sp, color = if (activo) ColoresMarca.SobreAmbar else Color.White
+                            )
+                        }
                     }
                 }
-            )
+            }
         },
-        containerColor = MaterialTheme.colorScheme.background
+        containerColor = ColoresMarca.CocinaFondo
     ) { padding ->
         Column(Modifier.fillMaxSize().padding(padding)) {
             estado.error?.let { MensajeError(it, Modifier.padding(horizontal = Dimens.lg, vertical = Dimens.sm)) }
             when {
                 estado.cargando -> PantallaCarga()
-                estado.comandas.isEmpty() -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    EstadoVacio(
-                        icono = Icons.Outlined.SoupKitchen,
-                        titulo = "Sin comandas por ahora",
-                        texto = "Los pedidos del salón aparecen aquí solos, con su hora de ingreso."
-                    )
+                visibles.isEmpty() -> Box(Modifier.fillMaxSize().padding(Dimens.lg), contentAlignment = Alignment.Center) {
+                    TarjetaV2 {
+                        EstadoVacio(
+                            icono = Icons.Outlined.SoupKitchen,
+                            titulo = if (estado.comandas.isEmpty()) "Sin comandas por ahora" else "Nada en «${filtro.texto}»",
+                            texto = "Los pedidos del salón aparecen aquí solos, con su hora de ingreso."
+                        )
+                    }
                 }
                 else -> LazyVerticalStaggeredGrid(
                     columns = StaggeredGridCells.Adaptive(Dimens.anchoComanda),
-                    contentPadding = PaddingValues(Dimens.lg),
+                    contentPadding = PaddingValues(start = Dimens.md, end = Dimens.md, top = Dimens.xs, bottom = Dimens.xl),
                     verticalItemSpacing = Dimens.md,
                     horizontalArrangement = Arrangement.spacedBy(Dimens.md),
                     modifier = Modifier.fillMaxSize()
                 ) {
-                    // Indicadores del v3: cuántas comandas hay y cuántas están demoradas
-                    item(span = StaggeredGridItemSpan.FullLine) {
-                        Row(horizontalArrangement = Arrangement.spacedBy(Dimens.sm)) {
-                            IndicadorCocina("Comandas", estado.comandas.size, Modifier.weight(1f))
-                            IndicadorCocina("Demoradas", estado.comandas.count { it.urgencia == Urgencia.DEMORADA }, Modifier.weight(1f), aviso = true)
-                        }
-                    }
-                    items(estado.comandas, key = { it.pedidoId }) { comanda ->
+                    items(visibles, key = { it.pedidoId }) { comanda ->
                         TarjetaComanda(comanda, estado.cambiando, onAvanzar, onAnular)
                     }
                 }
@@ -141,26 +186,18 @@ fun ComandaScreen(
     }
 }
 
-@Composable
-private fun IndicadorCocina(etiqueta: String, valor: Int, modifier: Modifier = Modifier, aviso: Boolean = false) {
-    val colores = MaterialTheme.colorScheme
-    Surface(
-        color = if (aviso && valor > 0) colores.tertiaryContainer else colores.surfaceContainerLowest,
-        shape = MaterialTheme.shapes.medium,
-        border = BorderStroke(Dimens.borde, if (aviso && valor > 0) colores.tertiary else colores.outlineVariant),
-        modifier = modifier
-    ) {
-        Row(
-            horizontalArrangement = Arrangement.spacedBy(Dimens.sm),
-            verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier.padding(horizontal = Dimens.md, vertical = Dimens.sm)
-        ) {
-            Text("$valor", style = MaterialTheme.typography.headlineSmall.copy(fontFamily = FuenteCifras), color = if (aviso && valor > 0) colores.onTertiaryContainer else colores.onSurface)
-            Text(etiqueta, style = MaterialTheme.typography.bodyMedium, color = colores.onSurfaceVariant)
-        }
-    }
+/** Filtros de la cocina (rediseño v2). */
+private enum class FiltroCocina(val texto: String, val incluye: (Comanda) -> Boolean) {
+    TODAS("Todas", { true }),
+    DEMORADAS("Demoradas", { it.urgencia == Urgencia.DEMORADA }),
+    PENDIENTES("Pendientes", { c -> c.platillos.any { it.estado == EstadoPlatillo.PENDIENTE } }),
+    PREPARANDO("Preparando", { c -> c.platillos.any { it.estado == EstadoPlatillo.EN_PREPARACION } })
 }
 
+/**
+ * Comanda tipo ticket (rediseño v2): anillo de minutos, mesa y pedido, estado (demorada, nueva o a tiempo),
+ * un corte troquelado, los platillos con su botón de estado y el avance abajo.
+ */
 @Composable
 private fun TarjetaComanda(
     comanda: Comanda,
@@ -169,36 +206,32 @@ private fun TarjetaComanda(
     onAnular: (Long, Int, PlatilloComanda) -> Unit
 ) {
     val colores = MaterialTheme.colorScheme
-    val (fondo, texto) = when (comanda.urgencia) {
-        Urgencia.DEMORADA -> colores.tertiaryContainer to colores.onTertiaryContainer
-        Urgencia.NUEVA -> colores.primaryContainer to colores.onPrimaryContainer
-        Urgencia.NORMAL -> colores.surfaceVariant to colores.onSurface
-    }
+    val demorada = comanda.urgencia == Urgencia.DEMORADA
     Surface(
-        color = colores.surfaceContainer,
-        shape = MaterialTheme.shapes.medium,
-        border = if (comanda.urgencia == Urgencia.NUEVA) BorderStroke(Dimens.bordeDestacado, colores.secondary) else null
+        color = colores.surfaceContainerLowest,
+        shape = RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp, bottomStart = 14.dp, bottomEnd = 14.dp),
+        border = if (demorada) BorderStroke(3.dp, ColoresMarca.Ambar) else null
     ) {
         Column {
-            // Encabezado del diseño móvil v3: cuadro con la mesa (verde, o ámbar si está demorada), número y tiempo
             Row(
                 horizontalArrangement = Arrangement.spacedBy(Dimens.md),
                 verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier.fillMaxWidth().background(fondo).padding(horizontal = Dimens.md, vertical = Dimens.md)
+                modifier = Modifier.fillMaxWidth()
+                    .background(if (demorada) Brush.horizontalGradient(listOf(Color(0xFFFFF4E0), Color.White)) else Brush.horizontalGradient(listOf(Color.White, Color.White)))
+                    .padding(horizontal = Dimens.md, vertical = Dimens.md)
             ) {
-                if (comanda.urgencia == Urgencia.DEMORADA) InsigniaMesa(comanda.mesaNumero, colores.tertiary, colores.onTertiary)
-                else InsigniaMesa(comanda.mesaNumero)
+                AnilloTiempo(comanda.minutos, demorada)
                 Column(Modifier.weight(1f)) {
-                    val nueva = if (comanda.urgencia == Urgencia.NUEVA) " · nueva" else ""
-                    Text("Mesa ${comanda.mesaNumero}$nueva", style = MaterialTheme.typography.titleMedium, color = texto)
-                    Text("#${comanda.pedidoId}", style = MaterialTheme.typography.bodySmall, color = colores.onSurfaceVariant)
+                    Text("Mesa ${comanda.mesaNumero}", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.ExtraBold)
+                    Text("Pedido #${comanda.pedidoId} · ${comanda.horaIngreso.hora()}", style = MaterialTheme.typography.bodySmall, color = colores.onSurfaceVariant)
                 }
-                Text(
-                    "${comanda.horaIngreso.hora()} · ${comanda.minutos} min",
-                    style = MaterialTheme.typography.bodyMedium.copy(fontFamily = FuenteCifras),
-                    color = texto
-                )
+                when (comanda.urgencia) {
+                    Urgencia.DEMORADA -> ChipEstado("Demorada", Tono.Aviso)
+                    Urgencia.NUEVA -> ChipEstado("Nueva", Tono.Ok)
+                    Urgencia.NORMAL -> ChipEstado("A tiempo", Tono.Neutro)
+                }
             }
+            CorteTicket()
             comanda.platillos.forEach { platillo ->
                 FilaPlatillo(
                     platillo = platillo,
@@ -207,7 +240,6 @@ private fun TarjetaComanda(
                     onAnular = { onAnular(comanda.pedidoId, comanda.mesaNumero, platillo) }
                 )
             }
-            // Pie del v3: cuántos platillos ya están listos
             val activos = comanda.platillos.filter { it.estado != EstadoPlatillo.ANULADO }
             ProgresoListos(
                 activos.count { it.estado == EstadoPlatillo.LISTO || it.estado == EstadoPlatillo.SERVIDO },
@@ -215,6 +247,21 @@ private fun TarjetaComanda(
                 Modifier.padding(horizontal = Dimens.md, vertical = Dimens.md)
             )
         }
+    }
+}
+
+/** El corte del ticket: dos muescas del color del fondo y una línea punteada. */
+@Composable
+private fun CorteTicket() {
+    val linea = MaterialTheme.colorScheme.outlineVariant
+    Canvas(Modifier.fillMaxWidth().height(14.dp)) {
+        val r = 7.dp.toPx()
+        drawCircle(ColoresMarca.CocinaFondo, r, Offset(0f, size.height / 2))
+        drawCircle(ColoresMarca.CocinaFondo, r, Offset(size.width, size.height / 2))
+        drawLine(
+            linea, Offset(r * 2.5f, size.height / 2), Offset(size.width - r * 2.5f, size.height / 2),
+            strokeWidth = 2.dp.toPx(), pathEffect = PathEffect.dashPathEffect(floatArrayOf(10f, 8f))
+        )
     }
 }
 
@@ -248,13 +295,13 @@ private fun BotonEstado(platillo: PlatilloComanda, ocupado: Boolean, onAvanzar: 
     val colores = MaterialTheme.colorScheme
     val (fondo, texto, etiqueta) = when (platillo.estado) {
         EstadoPlatillo.LISTO -> Triple(colores.primary, colores.onPrimary, "Listo")
-        EstadoPlatillo.EN_PREPARACION -> Triple(colores.tertiary, colores.onTertiary, "Preparando")
-        else -> Triple(colores.surfaceVariant, colores.onSurface, "Pendiente")
+        EstadoPlatillo.EN_PREPARACION -> Triple(ColoresMarca.Ambar, ColoresMarca.SobreAmbar, "Preparando")
+        else -> Triple(colores.surfaceVariant, colores.onSurface, "Empezar")
     }
     Button(
         onClick = onAvanzar,
         enabled = platillo.siguiente != null && !ocupado,
-        shape = MaterialTheme.shapes.small,
+        shape = RoundedCornerShape(12.dp),
         contentPadding = PaddingValues(horizontal = Dimens.md),
         colors = ButtonDefaults.buttonColors(
             containerColor = fondo,

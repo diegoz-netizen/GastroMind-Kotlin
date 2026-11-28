@@ -1,12 +1,15 @@
 package com.gastromind.app.ui.almacen
 
+import com.gastromind.app.ui.components.TarjetaV2
+import com.gastromind.app.ui.components.Indicador
+import com.gastromind.app.ui.components.CabeceraRol
+import com.gastromind.app.ui.components.BarraFlotante
 import androidx.compose.material.icons.outlined.DeleteOutline
 import androidx.compose.material.icons.outlined.Checklist
 import androidx.compose.material.icons.outlined.ReceiptLong
 import androidx.compose.material.icons.outlined.Inventory2
 import androidx.compose.material.icons.Icons
 import com.gastromind.app.ui.components.Seccion
-import com.gastromind.app.ui.components.BarraInferior
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -41,7 +44,6 @@ import com.gastromind.app.data.remote.dto.InsumoOpcion
 import com.gastromind.app.data.remote.dto.ProveedorOpcion
 import com.gastromind.app.data.session.Rol
 import com.gastromind.app.data.session.Sesion
-import com.gastromind.app.ui.components.BarraSuperior
 import com.gastromind.app.ui.components.BotonPrincipal
 import com.gastromind.app.ui.components.CampoFecha
 import com.gastromind.app.ui.components.CampoSeleccion
@@ -156,38 +158,49 @@ fun AlmacenScreen(
     onRegistrarMerma: () -> Unit
 ) {
     val formularioListo = pestana == PESTANA_INGRESO && !estado.cargando && estado.errorCarga == null
+    val bajoMinimo = kardex.insumos.count { i -> i.stockMinimo?.let { i.stockActual < it } == true }
     Scaffold(
-        topBar = { BarraSuperior(titulo = "Almacén", subtitulo = sesion.nombreCompleto, onCerrarSesion = onCerrarSesion) },
+        topBar = {
+            CabeceraRol(
+                eyebrow = sesion.nombreCompleto,
+                titulo = SECCIONES[pestana].texto,
+                nombre = sesion.nombreCompleto,
+                onCerrarSesion = onCerrarSesion,
+                indicadores = if (kardex.insumos.isEmpty()) emptyList() else listOf(
+                    Indicador("${kardex.insumos.size}", "Insumos"),
+                    Indicador("$bajoMinimo", "Bajo mínimo", destacado = bajoMinimo > 0),
+                    Indicador("${kardex.insumos.size - bajoMinimo}", "En orden")
+                )
+            )
+        },
         bottomBar = {
             Column(Modifier.imePadding()) {
                 if (formularioListo) {
-                    Surface(color = MaterialTheme.colorScheme.surface) {
-                        Column {
-                            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                            BotonPrincipal(
-                                texto = "Registrar ingreso",
-                                onClick = onRegistrar,
-                                cargando = estado.guardando,
-                                modifier = Modifier.padding(Dimens.lg)
-                            )
-                        }
-                    }
+                    BotonPrincipal(
+                        texto = "Registrar ingreso",
+                        onClick = onRegistrar,
+                        cargando = estado.guardando,
+                        modifier = Modifier.padding(start = Dimens.lg, end = Dimens.lg, top = Dimens.sm)
+                    )
                 }
-                // Diseño móvil v3: las secciones del almacén van en la barra inferior
-                BarraInferior(SECCIONES, pestana, onPestana)
+                // Rediseño v2: las secciones del almacén van en la barra flotante
+                BarraFlotante(SECCIONES, pestana, onPestana)
             }
         },
         containerColor = MaterialTheme.colorScheme.background
     ) { padding ->
         Column(Modifier.fillMaxSize().padding(padding)) {
-            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
-                when (pestana) {
-                    PESTANA_INGRESO -> IngresoCompra(
-                        estado, onReintentar, onProveedor, onInsumo, onCantidad, onCostoTotal, onLote, onVencimiento
-                    )
-                    PESTANA_KARDEX -> KardexPestana(kardex, onReintentarKardex, onInsumoKardex, onDesde, onHasta)
-                    PESTANA_CONTEO -> ConteoPestana(conteo, onReintentarConteo, onInsumoConteo, onCantidadConteo, onRegistrarConteo)
-                    else -> MermaPestana(merma, onReintentarMerma, onInsumoMerma, onCantidadMerma, onMotivoMerma, onRegistrarMerma)
+            Box(Modifier.fillMaxSize().padding(horizontal = Dimens.lg, vertical = Dimens.md), contentAlignment = Alignment.TopCenter) {
+                // Cada formulario va en una tarjeta blanca, sobre el fondo gris
+                TarjetaV2(Modifier.widthIn(max = Dimens.anchoFormulario)) {
+                    when (pestana) {
+                        PESTANA_INGRESO -> IngresoCompra(
+                            estado, onReintentar, onProveedor, onInsumo, onCantidad, onCostoTotal, onLote, onVencimiento
+                        )
+                        PESTANA_KARDEX -> KardexPestana(kardex, onReintentarKardex, onInsumoKardex, onDesde, onHasta)
+                        PESTANA_CONTEO -> ConteoPestana(conteo, onReintentarConteo, onInsumoConteo, onCantidadConteo, onRegistrarConteo)
+                        else -> MermaPestana(merma, onReintentarMerma, onInsumoMerma, onCantidadMerma, onMotivoMerma, onRegistrarMerma)
+                    }
                 }
             }
         }

@@ -1,5 +1,37 @@
 package com.gastromind.app.ui.mozo
 
+import com.gastromind.app.ui.theme.ColoresMarca
+import com.gastromind.app.ui.components.FotoPlatillo
+import com.gastromind.app.ui.components.BotonDegradado
+import com.gastromind.app.R
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.draw.clip
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material.icons.automirrored.outlined.ArrowForward
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.border
+import androidx.compose.foundation.background
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -11,8 +43,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.outlined.Add
@@ -103,42 +133,59 @@ fun PedidoMesaScreen(
     // Con la cuenta, la mesa ya quedó libre: al aceptar se vuelve al salón
     estado.cuenta?.let { CuentaDialog(it, onVolver) }
     Scaffold(
-        topBar = {
-            TopAppBar(
-                title = {
-                    Column {
-                        Text("Mesa M$mesaNumero", style = MaterialTheme.typography.titleLarge)
-                        Text(
-                            if (estado.segundaRonda) "Segunda ronda" else "Pedido nuevo",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-                },
-                navigationIcon = {
-                    IconButton(onClick = onVolver) {
-                        Icon(Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = "Volver al salón")
-                    }
-                },
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.surface)
-            )
-        },
         bottomBar = {
             if (!estado.cargando && estado.errorCarga == null) BarraEnviar(estado, onEnviar)
         },
         containerColor = MaterialTheme.colorScheme.background
     ) { padding ->
-        Box(Modifier.fillMaxSize().padding(padding), contentAlignment = Alignment.TopCenter) {
-            when {
-                estado.cargando -> PantallaCarga()
-                estado.errorCarga != null -> Column(
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    modifier = Modifier.padding(Dimens.lg)
-                ) {
-                    MensajeError(estado.errorCarga)
-                    BotonTexto("Reintentar", onReintentar)
+        Column(Modifier.fillMaxSize().padding(bottom = padding.calculateBottomPadding())) {
+            CabeceraFoto(mesaNumero, estado.segundaRonda, onVolver)
+            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
+                when {
+                    estado.cargando -> PantallaCarga()
+                    estado.errorCarga != null -> Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        modifier = Modifier.padding(Dimens.lg)
+                    ) {
+                        MensajeError(estado.errorCarga)
+                        BotonTexto("Reintentar", onReintentar)
+                    }
+                    else -> Carta(estado, onSumar, onRestar, onPedirCierre)
                 }
-                else -> Carta(estado, onSumar, onRestar, onPedirCierre)
+            }
+        }
+    }
+}
+
+/** Rediseño v2: cabecera con la foto de un platillo, velo verde, volver y la mesa. */
+@Composable
+private fun CabeceraFoto(mesaNumero: Int, segundaRonda: Boolean, onVolver: () -> Unit) {
+    Box(Modifier.fillMaxWidth().height(150.dp)) {
+        Image(
+            painterResource(R.drawable.plato_lomo_saltado), contentDescription = null,
+            contentScale = ContentScale.Crop, modifier = Modifier.matchParentSize()
+        )
+        Box(
+            Modifier.matchParentSize().background(
+                Brush.verticalGradient(listOf(ColoresMarca.VerdeNoche.copy(alpha = 0.75f), ColoresMarca.VerdeNoche.copy(alpha = 0.35f), MaterialTheme.colorScheme.background))
+            )
+        )
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(Dimens.md),
+            modifier = Modifier.statusBarsPadding().padding(horizontal = Dimens.lg, vertical = Dimens.md)
+        ) {
+            IconButton(
+                onClick = onVolver,
+                modifier = Modifier.size(42.dp).background(Color.White.copy(alpha = 0.18f), RoundedCornerShape(14.dp))
+            ) { Icon(Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = "Volver al salón", tint = Color.White) }
+            Column {
+                Text(
+                    if (segundaRonda) "SEGUNDA RONDA" else "NUEVO PEDIDO",
+                    style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 1.4.sp),
+                    fontWeight = FontWeight.ExtraBold, color = Color(0xFFCFE3DA)
+                )
+                Text("Mesa M$mesaNumero", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.ExtraBold, color = Color.White)
             }
         }
     }
@@ -151,16 +198,26 @@ private fun Carta(
     onRestar: (Long) -> Unit,
     onPedirCierre: () -> Unit
 ) {
-    LazyColumn(
-        contentPadding = PaddingValues(Dimens.lg),
-        verticalArrangement = Arrangement.spacedBy(Dimens.sm),
+    var categoria by rememberSaveable { mutableStateOf<String?>(null) }
+    val visibles = estado.carta.filter { categoria == null || it.categoria == categoria }
+    LazyVerticalGrid(
+        columns = GridCells.Adaptive(156.dp),
+        contentPadding = PaddingValues(start = Dimens.lg, end = Dimens.lg, bottom = Dimens.lg),
+        horizontalArrangement = Arrangement.spacedBy(Dimens.md),
+        verticalArrangement = Arrangement.spacedBy(Dimens.md),
         modifier = Modifier.widthIn(max = Dimens.anchoContenido).fillMaxSize()
     ) {
         estado.pedidoActual?.let { pedido ->
-            item(key = "en-mesa") { YaEnLaMesa(pedido, estado, onPedirCierre) }
+            item(key = "en-mesa", span = { GridItemSpan(maxLineSpan) }) { YaEnLaMesa(pedido, estado, onPedirCierre) }
+        }
+        item(key = "categorias", span = { GridItemSpan(maxLineSpan) }) {
+            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(Dimens.sm)) {
+                ChipCategoria("Todos · ${estado.carta.size}", categoria == null) { categoria = null }
+                estado.cartaPorCategoria.keys.forEach { c -> ChipCategoria(c, categoria == c) { categoria = c } }
+            }
         }
         if (estado.carta.isEmpty()) {
-            item(key = "sin-carta") {
+            item(key = "sin-carta", span = { GridItemSpan(maxLineSpan) }) {
                 Text(
                     "No hay platillos activos en la carta.",
                     style = MaterialTheme.typography.bodyLarge,
@@ -168,30 +225,34 @@ private fun Carta(
                 )
             }
         }
-        estado.cartaPorCategoria.forEach { (categoria, platillos) ->
-            item(key = "cat-$categoria") {
-                Text(
-                    categoria,
-                    style = MaterialTheme.typography.titleMedium,
-                    modifier = Modifier.padding(top = Dimens.md)
-                )
-            }
-            items(platillos, key = { it.id }) { platillo ->
-                FilaCarta(platillo, estado.cantidades[platillo.id] ?: 0, { onSumar(platillo.id) }, { onRestar(platillo.id) })
-            }
+        items(visibles, key = { it.id }) { platillo ->
+            FilaCarta(platillo, estado.cantidades[platillo.id] ?: 0, { onSumar(platillo.id) }, { onRestar(platillo.id) })
         }
     }
+}
+
+@Composable
+private fun ChipCategoria(texto: String, activa: Boolean, onClick: () -> Unit) {
+    val colores = MaterialTheme.colorScheme
+    Text(
+        texto, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold,
+        color = if (activa) colores.onPrimary else colores.onSurfaceVariant,
+        modifier = Modifier.clip(RoundedCornerShape(14.dp))
+            .background(if (activa) colores.primary else colores.surface)
+            .border(1.dp, if (activa) colores.primary else colores.outlineVariant, RoundedCornerShape(14.dp))
+            .clickable(onClick = onClick).padding(horizontal = 14.dp, vertical = 9.dp)
+    )
 }
 
 @Composable
 private fun YaEnLaMesa(pedido: Pedido, estado: PedidoMesaUiState, onPedirCierre: () -> Unit) {
     Surface(
         color = MaterialTheme.colorScheme.surface,
-        shape = MaterialTheme.shapes.medium,
+        shape = RoundedCornerShape(20.dp),
         border = BorderStroke(Dimens.borde, MaterialTheme.colorScheme.outlineVariant)
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(Dimens.xs), modifier = Modifier.fillMaxWidth().padding(Dimens.md)) {
-            Text("Ya pedido en la mesa", style = MaterialTheme.typography.titleMedium)
+            Text("Ya pedido en la mesa", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.ExtraBold)
             pedido.platillos.filter { it.estado != EstadoPlatillo.ANULADO }.forEach { platillo ->
                 Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
                     Text(
@@ -246,69 +307,97 @@ private fun textoEstado(estado: EstadoPlatillo) = when (estado) {
 @Composable
 private fun FilaCarta(platillo: PlatilloCarta, cantidad: Int, onSumar: () -> Unit, onRestar: () -> Unit) {
     val elegido = cantidad > 0
+    val colores = MaterialTheme.colorScheme
     Surface(
-        color = if (elegido) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surface,
-        shape = MaterialTheme.shapes.small,
-        border = BorderStroke(Dimens.borde, MaterialTheme.colorScheme.outlineVariant)
+        color = colores.surface,
+        shape = RoundedCornerShape(20.dp),
+        border = BorderStroke(if (elegido) 2.dp else Dimens.borde, if (elegido) colores.primary else colores.outlineVariant)
     ) {
-        Row(
-            horizontalArrangement = Arrangement.spacedBy(Dimens.sm),
-            verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier.fillMaxWidth().heightIn(min = Dimens.altoBotonEstado).padding(horizontal = Dimens.md, vertical = Dimens.xs)
-        ) {
-            Column(Modifier.weight(1f)) {
-                Text(platillo.nombre, style = MaterialTheme.typography.bodyLarge)
+        Column {
+            Box {
+                FotoPlatillo(platillo.nombre, Modifier.fillMaxWidth().height(104.dp))
                 Text(
-                    soles(platillo.precio),
-                    style = MaterialTheme.typography.bodySmall,
-                    fontFamily = FuenteCifras,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    platillo.categoria.uppercase(), fontSize = 10.sp, fontWeight = FontWeight.ExtraBold, color = colores.primary,
+                    modifier = Modifier.padding(8.dp).background(Color.White.copy(alpha = 0.92f), RoundedCornerShape(8.dp)).padding(horizontal = 7.dp, vertical = 3.dp)
                 )
             }
-            OutlinedIconButton(onClick = onRestar, enabled = elegido) {
-                Icon(Icons.Outlined.Remove, contentDescription = "Quitar uno de ${platillo.nombre}")
-            }
-            Text(
-                "$cantidad",
-                style = MaterialTheme.typography.titleMedium,
-                fontFamily = FuenteCifras,
-                fontWeight = FontWeight.Bold,
-                modifier = Modifier.widthIn(min = Dimens.xl)
-            )
-            FilledTonalIconButton(onClick = onSumar, enabled = cantidad < PedidoMesaViewModel.MAXIMO_POR_PLATILLO) {
-                Icon(Icons.Outlined.Add, contentDescription = "Agregar uno de ${platillo.nombre}")
+            Column(Modifier.padding(start = Dimens.md, end = Dimens.md, top = Dimens.sm, bottom = Dimens.md)) {
+                Text(platillo.nombre, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.ExtraBold, maxLines = 2, minLines = 2)
+                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().padding(top = Dimens.xs)) {
+                    Text(soles(platillo.precio), fontFamily = FuenteCifras, fontWeight = FontWeight.SemiBold, fontSize = 13.sp, modifier = Modifier.weight(1f), maxLines = 1)
+                    if (elegido) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier.background(colores.primaryContainer, RoundedCornerShape(12.dp)).padding(3.dp)
+                        ) {
+                            BotonCantidad(Icons.Outlined.Remove, "Quitar uno de ${platillo.nombre}", true, onRestar)
+                            Text("$cantidad", fontFamily = FuenteCifras, fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 6.dp))
+                            BotonCantidad(Icons.Outlined.Add, "Agregar uno de ${platillo.nombre}", cantidad < PedidoMesaViewModel.MAXIMO_POR_PLATILLO, onSumar)
+                        }
+                    } else {
+                        Box(
+                            contentAlignment = Alignment.Center,
+                            modifier = Modifier.size(36.dp).clip(RoundedCornerShape(11.dp)).background(colores.primary).clickable(onClick = onSumar)
+                        ) { Icon(Icons.Outlined.Add, contentDescription = "Agregar uno de ${platillo.nombre}", tint = colores.onPrimary) }
+                    }
+                }
             }
         }
     }
 }
 
 @Composable
+private fun BotonCantidad(icono: androidx.compose.ui.graphics.vector.ImageVector, descripcion: String, habilitado: Boolean, onClick: () -> Unit) {
+    Box(
+        contentAlignment = Alignment.Center,
+        modifier = Modifier.size(30.dp).clip(RoundedCornerShape(9.dp)).background(MaterialTheme.colorScheme.surface)
+            .clickable(enabled = habilitado, onClick = onClick)
+    ) {
+        Icon(
+            icono, contentDescription = descripcion, modifier = Modifier.size(16.dp),
+            tint = if (habilitado) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline
+        )
+    }
+}
+
+/** Rediseño v2: carrito flotante oscuro con la cantidad, el total y el botón de enviar. */
+@Composable
 private fun BarraEnviar(estado: PedidoMesaUiState, onEnviar: () -> Unit) {
-    Surface(color = MaterialTheme.colorScheme.surface, shadowElevation = Dimens.xs) {
-        Column(
-            verticalArrangement = Arrangement.spacedBy(Dimens.sm),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            modifier = Modifier.fillMaxWidth().padding(Dimens.lg)
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(Dimens.sm),
+        modifier = Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = Dimens.lg, vertical = Dimens.md)
+    ) {
+        estado.errorEnvio?.let { MensajeError(it, Modifier.widthIn(max = Dimens.anchoContenido)) }
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(Dimens.md),
+            modifier = Modifier.widthIn(max = Dimens.anchoContenido).fillMaxWidth().height(66.dp)
+                .shadow(16.dp, RoundedCornerShape(22.dp))
+                .background(MaterialTheme.colorScheme.onSurface, RoundedCornerShape(22.dp))
+                .padding(start = Dimens.lg, end = Dimens.sm)
         ) {
-            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-            estado.errorEnvio?.let { MensajeError(it, Modifier.widthIn(max = Dimens.anchoContenido)) }
-            Row(
-                horizontalArrangement = Arrangement.SpaceBetween,
-                modifier = Modifier.widthIn(max = Dimens.anchoContenido).fillMaxWidth()
-            ) {
+            Box(
+                contentAlignment = Alignment.Center,
+                modifier = Modifier.size(34.dp).background(ColoresMarca.Ambar, RoundedCornerShape(11.dp))
+            ) { Text("${estado.totalPlatillos}", fontWeight = FontWeight.ExtraBold, color = ColoresMarca.SobreAmbar) }
+            Column(Modifier.weight(1f)) {
                 Text(
                     if (estado.totalPlatillos == 1) "1 platillo" else "${estado.totalPlatillos} platillos",
-                    style = MaterialTheme.typography.bodyLarge
+                    style = MaterialTheme.typography.labelSmall, color = Color(0xFF9FB0A8)
                 )
-                Text(soles(estado.total), style = MaterialTheme.typography.titleMedium, fontFamily = FuenteCifras)
+                Text(soles(estado.total), fontFamily = FuenteCifras, fontWeight = FontWeight.SemiBold, fontSize = 16.sp, color = Color.White)
             }
-            BotonPrincipal(
-                texto = if (estado.segundaRonda) "Agregar al pedido" else "Enviar a cocina",
-                onClick = onEnviar,
-                habilitado = estado.puedeEnviar,
-                cargando = estado.enviando,
-                modifier = Modifier.widthIn(max = Dimens.anchoContenido)
-            )
+            if (estado.enviando) {
+                CircularProgressIndicator(color = ColoresMarca.Ambar, strokeWidth = 3.dp, modifier = Modifier.size(28.dp).padding(end = Dimens.sm))
+            } else {
+                BotonDegradado(
+                    texto = if (estado.segundaRonda) "Agregar al pedido" else "Enviar a cocina",
+                    onClick = onEnviar,
+                    habilitado = estado.puedeEnviar,
+                    icono = Icons.AutoMirrored.Outlined.ArrowForward
+                )
+            }
         }
     }
 }

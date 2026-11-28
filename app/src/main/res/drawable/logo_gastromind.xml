@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Logo de GastroMind (Victor): campana con línea de nodos y chispa. Mismo dibujo que web-react/public/favicon.svg -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="240dp" android:height="240dp"
+    android:viewportWidth="240" android:viewportHeight="240">
+    <path android:pathData="M56,0h128a56,56 0 0 1 56,56v128a56,56 0 0 1 -56,56h-128a56,56 0 0 1 -56,-56v-128a56,56 0 0 1 56,-56z">
+        <aapt:attr name="android:fillColor">
+            <gradient android:type="linear" android:startX="0" android:startY="0" android:endX="240" android:endY="240"
+                android:startColor="#2A7A5F" android:endColor="#0F3D2E"/>
+        </aapt:attr>
+    </path>
+    <path android:fillColor="#FFFFFF" android:pathData="M40,160 A80,80 0 0 1 200,160 Z"/>
+    <path android:fillColor="#FFFFFF" android:pathData="M35,166h170a7,7 0 0 1 0,14h-170a7,7 0 0 1 0,-14z"/>
+    <path android:fillColor="#FFFFFF" android:pathData="M116,68h8v16h-8z"/>
+    <path android:fillColor="#F2A93B" android:pathData="M110,64a10,10 0 1 0 20,0a10,10 0 1 0 -20,0z"/>
+    <path android:strokeColor="#1D5B47" android:strokeWidth="6" android:strokeLineCap="round" android:strokeLineJoin="round"
+        android:pathData="M72,146 L96,112 L120,136 L144,100 L168,146"/>
+    <path android:fillColor="#1D5B47" android:pathData="M64,146a8,8 0 1 0 16,0a8,8 0 1 0 -16,0zM88,112a8,8 0 1 0 16,0a8,8 0 1 0 -16,0zM112,136a8,8 0 1 0 16,0a8,8 0 1 0 -16,0zM160,146a8,8 0 1 0 16,0a8,8 0 1 0 -16,0z"/>
+    <path android:fillColor="#F2A93B" android:pathData="M136,100a8,8 0 1 0 16,0a8,8 0 1 0 -16,0z"/>
+    <path android:fillColor="#F2A93B" android:pathData="M190,52 L196,68 L212,74 L196,80 L190,96 L184,80 L168,74 L184,68 Z"/>
+</vector>

@@ -1,9 +1,33 @@
 package com.gastromind.app.ui.mozo
 
+import com.gastromind.app.ui.theme.ColoresMarca
+import com.gastromind.app.ui.components.TarjetaV2
+import com.gastromind.app.ui.components.Indicador
+import com.gastromind.app.ui.components.CabeceraRol
+import com.gastromind.app.ui.components.BarraFlotante
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.clip
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.material.icons.outlined.SoupKitchen
 import com.gastromind.app.ui.components.TituloSeccion
 import com.gastromind.app.ui.components.Seccion
-import com.gastromind.app.ui.components.BarraInferior
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -43,7 +67,6 @@ import androidx.lifecycle.repeatOnLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.gastromind.app.data.repository.Mesa
 import com.gastromind.app.data.session.Sesion
-import com.gastromind.app.ui.components.BarraSuperior
 import com.gastromind.app.ui.components.ChipEstado
 import com.gastromind.app.ui.components.EstadoVacio
 import com.gastromind.app.ui.components.Tono
@@ -78,7 +101,8 @@ fun SalonRoute(
     LaunchedEffect(mesasVm, lifecycle) {
         lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) { mesasVm.cargar() }
     }
-    if (pestana == 1) RefrescarMientrasSeVe(cocinaVm)
+    // Rediseño v2: el salón también usa la cocina (mesas con platillos listos y minutos de cada pedido)
+    RefrescarMientrasSeVe(cocinaVm)
 
     SalonScreen(
         nombre = sesion.nombreCompleto,
@@ -106,25 +130,46 @@ fun SalonScreen(
     onServir: (Long, PlatilloComanda) -> Unit,
     onCerrarSesion: () -> Unit
 ) {
+    // Mesas con platillos listos para llevar (el mozo puede servirlos) y minutos del pedido de cada mesa
+    val listas = cocina.comandas.filter { c -> c.platillos.any { it.siguiente != null } }.map { it.mesaNumero }.toSet()
+    val minutos = cocina.comandas.associate { it.mesaNumero to it.minutos }
+    val libres = mesas.mesas.count { it.libre }
     Scaffold(
         topBar = {
-            BarraSuperior(titulo = if (pestana == 0) "Salón" else "En cocina", subtitulo = nombre, onCerrarSesion = onCerrarSesion)
+            CabeceraRol(
+                eyebrow = nombre,
+                titulo = if (pestana == 0) "Salón" else "En cocina",
+                nombre = nombre,
+                onCerrarSesion = onCerrarSesion,
+                indicadores = if (mesas.mesas.isEmpty()) emptyList() else listOf(
+                    Indicador("$libres", "Libres"),
+                    Indicador("${mesas.mesas.size - libres}", "Ocupadas", destacado = true),
+                    Indicador("${listas.size}", "Para llevar")
+                )
+            )
         },
-        // Diseño móvil v3: las secciones del mozo van en la barra inferior
-        bottomBar = { BarraInferior(SECCIONES, pestana, onPestana) },
+        // Rediseño v2: barra flotante; la insignia dice cuántas mesas tienen platillos listos
+        bottomBar = { BarraFlotante(SECCIONES, pestana, onPestana, insignias = mapOf(1 to listas.size)) },
         containerColor = MaterialTheme.colorScheme.background
     ) { padding ->
         Column(Modifier.fillMaxSize().padding(padding), horizontalAlignment = Alignment.CenterHorizontally) {
             when (pestana) {
-                0 -> MesasContenido(mesas, onReintentarMesas, onAbrirMesa)
+                0 -> MesasContenido(mesas, listas, minutos, onReintentarMesas, onAbrirMesa)
                 else -> EnCocinaContenido(cocina, onServir)
             }
         }
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun MesasContenido(estado: MesasUiState, onReintentar: () -> Unit, onAbrirMesa: (Mesa) -> Unit) {
+private fun MesasContenido(
+    estado: MesasUiState,
+    listas: Set<Int>,
+    minutos: Map<Int, Long>,
+    onReintentar: () -> Unit,
+    onAbrirMesa: (Mesa) -> Unit
+) {
     Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
         estado.error?.let {
             MensajeError(it, Modifier.padding(horizontal = Dimens.lg, vertical = Dimens.sm).clickable(onClick = onReintentar))
@@ -139,83 +184,122 @@ private fun MesasContenido(estado: MesasUiState, onReintentar: () -> Unit, onAbr
                     etiqueta = "Gestión de mesas · HU-26"
                 )
             }
-            else -> LazyVerticalGrid(
-                columns = GridCells.Adaptive(Dimens.anchoMesa),
-                contentPadding = PaddingValues(Dimens.lg),
-                horizontalArrangement = Arrangement.spacedBy(Dimens.md),
-                verticalArrangement = Arrangement.spacedBy(Dimens.md),
-                modifier = Modifier.widthIn(max = Dimens.anchoContenido).fillMaxSize()
-            ) {
-                // Tira de indicadores del diseño móvil v3: cuántas mesas hay y cómo están
-                item(span = { GridItemSpan(maxLineSpan) }) {
-                    val libres = estado.mesas.count { it.libre }
-                    Row(horizontalArrangement = Arrangement.spacedBy(Dimens.sm)) {
-                        Indicador("Mesas", estado.mesas.size, Modifier.weight(1f))
-                        Indicador("Libres", libres, Modifier.weight(1f))
-                        Indicador("Ocupadas", estado.mesas.size - libres, Modifier.weight(1f), destacado = true)
+            else -> {
+                val zonas = estado.mesas.map { it.zona }.distinct()
+                var zona by rememberSaveable { mutableStateOf(zonas.first()) }
+                if (zona !in zonas) zona = zonas.first()
+                Column(
+                    Modifier.widthIn(max = Dimens.anchoContenido).fillMaxSize().verticalScroll(rememberScrollState())
+                        .padding(horizontal = Dimens.lg, vertical = Dimens.md),
+                    verticalArrangement = Arrangement.spacedBy(Dimens.md)
+                ) {
+                    // Zonas del salón (HU-26) y la leyenda de colores
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Dimens.sm)) {
+                        zonas.forEach { z -> ChipZona(z, z == zona) { zona = z } }
+                        Spacer(Modifier.weight(1f))
+                        Leyenda("Libre", MaterialTheme.colorScheme.outline)
+                        Leyenda("Ocupada", MaterialTheme.colorScheme.tertiary)
+                        Leyenda("Lista", MaterialTheme.colorScheme.primary)
                     }
+                    // El plano: cada mesa con su forma según la capacidad, sobre una cuadrícula de puntos
+                    val punto = MaterialTheme.colorScheme.outlineVariant
+                    TarjetaV2(Modifier.fillMaxWidth()) {
+                        FlowRow(
+                            horizontalArrangement = Arrangement.spacedBy(Dimens.lg, Alignment.CenterHorizontally),
+                            verticalArrangement = Arrangement.spacedBy(Dimens.lg),
+                            modifier = Modifier.fillMaxWidth().drawBehind {
+                                val paso = 18.dp.toPx()
+                                var y = paso / 2
+                                while (y < size.height) {
+                                    var x = paso / 2
+                                    while (x < size.width) { drawCircle(punto, 1.3.dp.toPx(), Offset(x, y)); x += paso }
+                                    y += paso
+                                }
+                            }.padding(Dimens.lg)
+                        ) {
+                            estado.mesas.filter { it.zona == zona }.forEach { mesa ->
+                                MesaPlano(mesa, mesa.numero in listas, minutos[mesa.numero]) { onAbrirMesa(mesa) }
+                            }
+                        }
+                    }
+                    Text(
+                        "Toca una mesa para tomar el pedido o ver su cuenta.",
+                        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Center
+                    )
                 }
-                item(span = { GridItemSpan(maxLineSpan) }) {
-                    TituloSeccion("Mapa del salón", "Mesas", Modifier.padding(top = Dimens.sm))
-                }
-                items(estado.mesas, key = { it.id }) { mesa -> TarjetaMesaSalon(mesa) { onAbrirMesa(mesa) } }
             }
         }
     }
 }
 
 @Composable
-private fun Indicador(etiqueta: String, valor: Int, modifier: Modifier = Modifier, destacado: Boolean = false) {
+private fun ChipZona(texto: String, activa: Boolean, onClick: () -> Unit) {
     val colores = MaterialTheme.colorScheme
-    Surface(
-        color = colores.surfaceContainerLowest,
-        shape = MaterialTheme.shapes.medium,
-        border = BorderStroke(Dimens.borde, colores.outlineVariant),
-        modifier = modifier
+    Text(
+        texto, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold,
+        color = if (activa) colores.surface else colores.onSurfaceVariant,
+        modifier = Modifier.clip(RoundedCornerShape(12.dp))
+            .background(if (activa) colores.onSurface else colores.surface)
+            .border(1.dp, if (activa) colores.onSurface else colores.outlineVariant, RoundedCornerShape(12.dp))
+            .clickable(onClick = onClick).padding(horizontal = 14.dp, vertical = 8.dp)
+    )
+}
+
+@Composable
+private fun Leyenda(texto: String, color: Color) {
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+        Box(Modifier.size(8.dp).background(color, CircleShape))
+        Text(texto, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+}
+
+/**
+ * Una mesa del plano: redonda hasta 2 personas, cuadrada hasta 4, larga hasta 6 y más larga desde 7,
+ * con sus sillas alrededor. Libre = punteada; ocupada = ámbar con los minutos; lista = verde para llevar.
+ */
+@Composable
+private fun MesaPlano(mesa: Mesa, lista: Boolean, minutos: Long?, onClick: () -> Unit) {
+    val colores = MaterialTheme.colorScheme
+    val cap = mesa.capacidad
+    val (ancho, alto) = when { cap <= 2 -> 80.dp to 80.dp; cap <= 4 -> 92.dp to 92.dp; cap <= 6 -> 150.dp to 88.dp; else -> 176.dp to 92.dp }
+    val redonda = cap <= 2
+    val (fondo, borde, texto) = when {
+        mesa.libre -> Triple(Brush.linearGradient(listOf(colores.surface, colores.surface)), colores.outline, colores.onSurfaceVariant)
+        lista -> Triple(Brush.linearGradient(listOf(ColoresMarca.VerdeMedio, colores.primary)), colores.primary, colores.onPrimary)
+        else -> Triple(Brush.linearGradient(listOf(Color(0xFFFBE3B8), Color(0xFFF6C66F))), colores.tertiary, colores.onTertiaryContainer)
+    }
+    val silla = when { mesa.libre -> colores.outlineVariant; lista -> Color(0xFF9CC9B5); else -> Color(0xFFF2C77A) }
+    Box(
+        Modifier.size(ancho, alto).clip(RoundedCornerShape(20.dp)).clickable(onClick = onClick)
+            .semantics(mergeDescendants = true) {}
     ) {
-        Column(Modifier.padding(horizontal = Dimens.md, vertical = Dimens.sm)) {
-            Text(etiqueta.uppercase(), style = MaterialTheme.typography.labelSmall, color = colores.onSurfaceVariant)
+        // Sillas: arriba y abajo; a los lados si es cuadrada o grande
+        val arriba = when { cap <= 2 -> 1; cap <= 4 -> 1; cap <= 6 -> 3; else -> 3 }
+        val lados = cap in 3..4 || cap >= 7
+        Row(Modifier.align(Alignment.TopCenter), horizontalArrangement = Arrangement.spacedBy(18.dp)) { repeat(arriba) { Silla(silla) } }
+        Row(Modifier.align(Alignment.BottomCenter), horizontalArrangement = Arrangement.spacedBy(18.dp)) { repeat(arriba) { Silla(silla) } }
+        if (lados) { Silla(silla, Modifier.align(Alignment.CenterStart)); Silla(silla, Modifier.align(Alignment.CenterEnd)) }
+        val forma = if (redonda) CircleShape else RoundedCornerShape(if (cap >= 7) 28.dp else 16.dp)
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center,
+            modifier = Modifier.align(Alignment.Center).padding(13.dp).fillMaxSize()
+                .then(if (lista) Modifier.border(6.dp, colores.primary.copy(alpha = 0.18f), forma) else Modifier)
+                .background(fondo, forma)
+                .border(2.dp, borde, forma)
+        ) {
+            Text("M${mesa.numero}", fontWeight = FontWeight.ExtraBold, style = MaterialTheme.typography.titleMedium, color = texto)
             Text(
-                "$valor",
-                style = MaterialTheme.typography.headlineSmall.copy(fontFamily = FuenteCifras),
-                fontWeight = FontWeight.Bold,
-                color = if (destacado) colores.tertiary else colores.onSurface
+                when { mesa.libre -> "$cap pers."; minutos != null -> if (minutos < 60) "$minutos min" else "${minutos / 60} h"; else -> "ocupada" },
+                fontFamily = FuenteCifras, fontSize = 10.sp, fontWeight = FontWeight.SemiBold, color = texto.copy(alpha = 0.85f)
             )
         }
     }
 }
 
 @Composable
-private fun TarjetaMesaSalon(mesa: Mesa, onClick: () -> Unit) {
-    val colores = MaterialTheme.colorScheme
-    // Rediseño uniforme: tarjeta blanca para todas; el estado lo dicen el borde y el chip (como en la web)
-    Surface(
-        onClick = onClick,
-        color = colores.surfaceContainerLowest,
-        contentColor = colores.onSurface,
-        shape = MaterialTheme.shapes.medium,
-        border = BorderStroke(if (mesa.libre) Dimens.borde else Dimens.bordeDestacado, if (mesa.libre) colores.outlineVariant else colores.tertiary),
-        modifier = Modifier.fillMaxWidth().aspectRatio(1f)
-    ) {
-        Column(
-            verticalArrangement = Arrangement.SpaceBetween,
-            modifier = Modifier.padding(Dimens.md)
-        ) {
-            Text(
-                "M${mesa.numero}",
-                style = MaterialTheme.typography.headlineSmall,
-                fontFamily = FuenteCifras,
-                fontWeight = FontWeight.Bold
-            )
-            ChipEstado(if (mesa.libre) "Libre" else "Ocupada", if (mesa.libre) Tono.Ok else Tono.Aviso)
-            // Pie del v3: qué pasa al tocarla
-            Text(
-                if (mesa.libre) "Abrir →" else "Ver pedido →",
-                style = MaterialTheme.typography.labelLarge,
-                color = if (mesa.libre) colores.primary else colores.onTertiaryContainer
-            )
-        }
-    }
+private fun Silla(color: Color, modifier: Modifier = Modifier) {
+    Box(modifier.size(14.dp).background(color, RoundedCornerShape(5.dp)))
 }
 
 @Preview(showBackground = true, widthDp = 400, heightDp = 800)
