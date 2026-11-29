@@ -200,6 +200,35 @@ fun fotoDePlatillo(nombre: String): Int? = when {
     nombre.startsWith("Tallarines verdes", true) -> R.drawable.plato_tallarines_verdes
     nombre.startsWith("Pollo a la plancha", true) -> R.drawable.plato_pollo_plancha
     nombre.startsWith("Chaufa", true) -> R.drawable.plato_chaufa_pollo
+    // Seed de 5 restaurantes (fotos de Pexels, licencia libre)
+    nombre.startsWith("arroz chaufa", true) -> R.drawable.plato_chaufa_pollo
+    nombre.startsWith("agua mineral", true) -> R.drawable.plato_agua_mineral
+    nombre.startsWith("chicha morada", true) -> R.drawable.plato_chicha_morada
+    nombre.startsWith("inca kola", true) -> R.drawable.plato_inca_kola
+    nombre.startsWith("limonada", true) -> R.drawable.plato_limonada
+    nombre.startsWith("arroz con leche", true) -> R.drawable.plato_arroz_con_leche
+    nombre.startsWith("mazamorra", true) -> R.drawable.plato_mazamorra_morada
+    nombre.startsWith("suspiro", true) -> R.drawable.plato_suspiro_limeno
+    nombre.startsWith("leche de tigre", true) -> R.drawable.plato_leche_de_tigre
+    nombre.startsWith("chicharrón de pescado", true) -> R.drawable.plato_chicharron_pescado
+    nombre.startsWith("sudado", true) -> R.drawable.plato_sudado_pescado
+    nombre.startsWith("pollo a la brasa", true) -> R.drawable.plato_pollo_brasa
+    nombre.startsWith("mollejitas", true) -> R.drawable.plato_mollejitas
+    nombre.startsWith("papas fritas", true) -> R.drawable.plato_papas_fritas
+    nombre.startsWith("ensalada", true) -> R.drawable.plato_ensalada_fresca
+    nombre.startsWith("sopa wantán", true) -> R.drawable.plato_sopa_wantan
+    nombre.startsWith("wantán frito", true) -> R.drawable.plato_wantan_frito
+    nombre.startsWith("tallarín saltado", true) -> R.drawable.plato_tallarin_saltado
+    nombre.startsWith("aeropuerto", true) -> R.drawable.plato_aeropuerto
+    nombre.startsWith("pollo chi jau kay", true) -> R.drawable.plato_chi_jau_kay
+    nombre.startsWith("kam lu", true) -> R.drawable.plato_kam_lu_wantan
+    nombre.startsWith("anticucho", true) -> R.drawable.plato_anticuchos
+    nombre.startsWith("rachi", true) -> R.drawable.plato_rachi
+    nombre.startsWith("parrilla mixta", true) -> R.drawable.plato_parrilla_mixta
+    nombre.startsWith("bife", true) -> R.drawable.plato_bife_parrilla
+    nombre.startsWith("choclo con queso", true) -> R.drawable.plato_choclo_queso
+    nombre.startsWith("picarones", true) -> R.drawable.plato_picarones
+    nombre.startsWith("cerveza", true) -> R.drawable.plato_cerveza
     else -> null
 }
 
