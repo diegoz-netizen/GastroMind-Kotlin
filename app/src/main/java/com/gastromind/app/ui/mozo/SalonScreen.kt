@@ -180,8 +180,7 @@ private fun MesasContenido(
                 EstadoVacio(
                     icono = Icons.Outlined.TableRestaurant,
                     titulo = "Sin mesas",
-                    texto = "El restaurante todavía no tiene mesas registradas.",
-                    etiqueta = "Gestión de mesas · HU-26"
+                    texto = "El restaurante todavía no tiene mesas registradas."
                 )
             }
             else -> {
@@ -193,10 +192,20 @@ private fun MesasContenido(
                         .padding(horizontal = Dimens.lg, vertical = Dimens.md),
                     verticalArrangement = Arrangement.spacedBy(Dimens.md)
                 ) {
-                    // Zonas del salón (HU-26) y la leyenda de colores
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Dimens.sm)) {
+                    // Zonas del salón y la leyenda de colores: en filas que se acomodan al ancho (en pantallas angostas
+                    // la leyenda bajaba a una fila propia y «Ocupada» se partía letra por letra)
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(Dimens.sm),
+                        verticalArrangement = Arrangement.spacedBy(Dimens.sm),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
                         zonas.forEach { z -> ChipZona(z, z == zona) { zona = z } }
-                        Spacer(Modifier.weight(1f))
+                    }
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(Dimens.md),
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
                         Leyenda("Libre", MaterialTheme.colorScheme.outline)
                         Leyenda("Ocupada", MaterialTheme.colorScheme.tertiary)
                         Leyenda("Lista", MaterialTheme.colorScheme.primary)
@@ -250,7 +259,10 @@ private fun ChipZona(texto: String, activa: Boolean, onClick: () -> Unit) {
 private fun Leyenda(texto: String, color: Color) {
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
         Box(Modifier.size(8.dp).background(color, CircleShape))
-        Text(texto, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(
+            texto, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+            maxLines = 1, softWrap = false
+        )
     }
 }
 

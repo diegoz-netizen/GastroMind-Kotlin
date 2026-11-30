@@ -82,8 +82,7 @@ fun EnCocinaContenido(estado: PedidosUiState, onServir: (Long, PlatilloComanda) 
                 EstadoVacio(
                     icono = Icons.Outlined.RoomService,
                     titulo = "Nada en cocina",
-                    texto = "Aquí ves cómo avanza cada platillo y marcas lo que llevas a la mesa.",
-                    etiqueta = "Cierre de mesa en construcción · HU-12 · Piero"
+                    texto = "Aquí ves cómo avanza cada platillo y marcas lo que llevas a la mesa."
                 )
             }
             else -> LazyColumn(
