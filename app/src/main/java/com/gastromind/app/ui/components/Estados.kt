@@ -84,7 +84,7 @@ fun EstadoVacio(
     }
 }
 
-/** Chip pequeño de estado (ámbar), como "Propuesta" o "En construcción" en el prototipo. */
+/** Chip pequeño de estado (ámbar). */
 @Composable
 fun EtiquetaEstado(
     texto: String,
